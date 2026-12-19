@@ -1,1 +1,4 @@
 scripts/__pycache__/
+.active_lab.json
+inventory.ini
+splunk_lab.mxtsessions

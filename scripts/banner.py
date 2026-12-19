@@ -1,36 +1,70 @@
-# Built-in ANSI Colors (Zero external libraries required)
-GREEN = "\033[1;92m"
-GOLD = "\033[93m"
-CYAN = "\033[96m"
-WHITE = "\033[97m"
-DIM = "\033[2m"
-RESET = "\033[0m"
+import platform
 
-banner = rf"""{GREEN}
-   ____  ____  _     _   _ _   _ _  __     _        _    ____  
+from rich.align import Align
+from rich.console import Group
+from rich.panel import Panel
+from rich.rule import Rule
+from rich.table import Table
+from rich.text import Text
+
+from ui import console
+
+SPLUNK_LOGO = r"""   ____  ____  _     _   _ _   _ _  __     _        _    ____  
   / ___||  _ \| |   | | | | \ | | |/ /    | |      / \  | __ ) 
   \___ \| |_) | |   | | | |  \| | ' /     | |     / _ \ |  _ \ 
    ___) |  __/| |___| |_| | |\  | . \     | |___ / ___ \| |_) |
-  |____/|_|   |_____|\___/|_| \_|_|\_\    |_____/_/   \_\____/ 
-{CYAN}
-        __  __    _    _   _    _    ____ _____ ____  
+  |____/|_|   |_____|\___/|_| \_|_|\_\    |_____/_/   \_\____/ """
+
+MANAGER_LOGO = r"""        __  __    _    _   _    _    ____ _____ ____  
        |  \/  |  / \  | \ | |  / \  / ___| ____|  _ \ 
        | |\/| | / _ \ |  \| | / _ \| |  _|  _| | |_) |
        | |  | |/ ___ \| |\  |/ ___ \ |_| | |___|  _ < 
-       |_|  |_/_/   \_\_| \_/_/   \_\____|_____|_| \_\
-{GOLD}
-                 ,%%%%%%%%,
-               ,%%/\%%%%/\%%
-              ,%%%\c "" J/%%%      {GREEN}[+] SPLUNK LAB MANAGER{GOLD}
-     %.       %%%%/ o  o \%%%      {WHITE}Author :{RESET} Shaneel Sai Chandra Kola{GOLD}
-     `%%.     %%%%    _  |%%%      {WHITE}Status :{RESET} Ready to Deploy{GOLD}
-      `%%     `%%%%(__Y__)%%'      
-      //       ;%%%%`\-/%%%'
-     ((       /  `%%%%%%%'
-      \\    .'          |
-       \\  /       \  | |
-        \\/         ) | |
-         \         /_ | |__
-         (___________)))))))
-{DIM}{'━' * 72}{RESET}
-"""
+       |_|  |_/_/   \_\_| \_/_/   \_\____|_____|_| \_\ """
+
+MASCOT = r"""            ,%%%%%%%%,
+          ,%%/\%%%%/\%%
+         ,%%%\c "" J/%%%
+%.       %%%%/ o  o \%%%
+`%%.     %%%%    _  |%%%
+ `%%     `%%%%(__Y__)%%'
+ //       ;%%%%`\-/%%%'
+((       /  `%%%%%%%'
+ \\    .'          |
+  \\  /       \  | |
+   \\/         ) | |
+    \         /_ | |__
+    (___________)))))))"""
+
+
+def print_banner():
+    info_table = Table.grid(padding=(0, 1))
+    info_table.add_column(style="bold white", justify="right")
+    info_table.add_column(style="white")
+
+    info_table.add_row("Author :", "Shaneel Sai Chandra Kola")
+    info_table.add_row("Platform :", "Google Cloud Engine")
+    info_table.add_row("Tools :", "Ansible · MobaXterm")
+    info_table.add_row("Host OS :", platform.system())
+    info_table.add_row(
+        "Status :", "[bold green]● Ready to Deploy[/bold green]")
+
+    info_card = Panel(
+        info_table,
+        title="[bold green]SPLUNK GCP LAB MANAGER[/bold green]",
+        border_style="cyan",
+        padding=(1, 2),
+    )
+
+    body = Table.grid(padding=(0, 3))
+    body.add_column(vertical="middle")
+    body.add_column(vertical="middle")
+    body.add_row(Text(MASCOT, style="bold yellow"), info_card)
+
+    content = Group(
+        Align.center(Text(SPLUNK_LOGO, style="bold green")),
+        Align.center(Text(MANAGER_LOGO, style="bold cyan")),
+        Rule(style="dim"),
+        Align.center(body),
+    )
+
+    console.print(Panel(content, border_style="cyan", padding=(1, 2)))
