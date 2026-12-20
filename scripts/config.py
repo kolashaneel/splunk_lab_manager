@@ -25,13 +25,13 @@ def load_settings(file_path=SETTINGS_FILE):
         raise FileNotFoundError(f"Settings file not found: {file_path}")
 
     try:
-        mobaxterm_dir = Path(
-            cp.get("mobxterm_settings", "mobxterm_session_file_path").strip()
-        )
+        ssh_config_path = Path(
+            cp.get("ssh_settings", "ssh_config_path").strip()
+        ).expanduser()
         return {
             "ansible_ssh_user": cp.get("ansible_settings", "ansible_ssh_user").strip(),
             "ansible_ssh_key": cp.get("ansible_settings", "ansible_ssh_key").strip(),
-            "mobaxterm_file": mobaxterm_dir / "splunk_lab.mxtsessions",
+            "ssh_config_file": ssh_config_path,
             "ssh_user": cp.get("ssh_settings", "ssh_user").strip(),
             "ssh_key": cp.get("ssh_settings", "ssh_key").strip(),
         }

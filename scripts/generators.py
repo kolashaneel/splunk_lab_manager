@@ -1,7 +1,12 @@
 from collections import defaultdict
+import os
+import re
 
 from config import INVENTORY_FILE, SETTINGS
 from ui import console
+
+SSH_BLOCK_START = "# >>> SPLUNK_LAB_MANAGER START >>>"
+SSH_BLOCK_END = "# <<< SPLUNK_LAB_MANAGER END <<<"
 
 
 def generate_ansible_inventory(data, ip_map, output_path=INVENTORY_FILE):
@@ -27,14 +32,22 @@ def generate_ansible_inventory(data, ip_map, output_path=INVENTORY_FILE):
         ]
     )
 
-    output_path.write_text("\n".join(lines).strip() + "\n")
+    output_path.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
     console.print(
-        f"  [green]✓ Ansible inventory written to:[/green] {output_path}")
+        f"  [green]✓ Ansible inventory written to:[/green] {output_path}"
+    )
 
 
-def generate_mobaxterm_sessions(data, ip_map, topology_name, output_path=None):
-    """Writes a MobaXterm .mxtsessions file (flat for single-site, site folders only for multi-site)."""
-    output_path = output_path or SETTINGS["mobaxterm_file"]
+def generate_ssh_config(data, ip_map, topology_name, output_path=None):
+    """Writes/updates a managed Splunk lab block inside the OpenSSH config file for Tabby."""
+    output_path = output_path or SETTINGS["ssh_config_file"]
+
+    is_windows_target = os.name == "nt" or str(output_path).startswith("/mnt/")
+    null_hosts = "NUL" if is_windows_target else "/dev/null"
+
+    # Keep IdentityFile unquoted unless it contains spaces (avoids Tabby Windows quote bug)
+    ssh_key = SETTINGS["ssh_key"]
+    key_entry = f'"{ssh_key}"' if " " in ssh_key else ssh_key
 
     unique_sites = {
         details.get("site", "").strip()
@@ -43,34 +56,88 @@ def generate_mobaxterm_sessions(data, ip_map, topology_name, output_path=None):
     }
     is_multisite = len(unique_sites) > 1
 
-    groups = defaultdict(list)
+    grouped = defaultdict(list)
     for server, details in data.items():
         site = details.get("site", "").strip()
-        folder = f"{topology_name}\\{site}" if (
-            is_multisite and site) else topology_name
-        ext_ip = ip_map.get(server, "")
-        groups[folder].append((server, ext_ip))
+        if is_multisite:
+            group_key = site or "global"
+            if server.lower().startswith(f"{group_key.lower()}-"):
+                host_alias = server
+            else:
+                host_alias = f"{group_key}-{server}"
+        else:
+            group_key = ""
+            host_alias = server
 
-    lines = [
-        "[Bookmarks]",
-        "SubRep=",
-        "ImgNum=42",
+        grouped[group_key].append((host_alias, ip_map.get(server, "")))
+
+    block_lines = [
+        SSH_BLOCK_START,
+        f"# Topology: {topology_name}",
     ]
 
-    for idx, (folder, hosts) in enumerate(sorted(groups.items()), start=1):
-        lines.append(f"[Bookmarks_{idx}]")
-        lines.append(f"SubRep={folder}")
-        lines.append("ImgNum=41")
+    for group_key, hosts in sorted(grouped.items()):
+        if group_key:
+            block_lines.append("")
+            block_lines.append(f"# --- {group_key} ---")
 
-        for server, ext_ip in hosts:
-            session_str = (
-                f"#109#0%{ext_ip}%22%{SETTINGS['ssh_user']}%%-1%-1%%%%%0%0%0%"
-                f"{SETTINGS['ssh_key']}%%-1%0%0%0%%1080%%0%0%1"
-                f"#MobaFont%10%0%0%-1%15%236,236,236%30,30,30%180,180,192%0%-1%0%%xterm%-1%0%_Std_Colors_0_%80%24%0%1%-1%<none>%%0%0%-1#0# #-1"
+        for host_alias, ext_ip in hosts:
+            block_lines.extend(
+                [
+                    "",
+                    f"Host {host_alias}",
+                    f"    HostName {ext_ip}",
+                    f"    User {SETTINGS['ssh_user']}",
+                    "    Port 22",
+                    f"    IdentityFile {key_entry}",
+                    "    IdentitiesOnly yes",
+                    "    StrictHostKeyChecking no",
+                    f"    UserKnownHostsFile {null_hosts}",
+                ]
             )
-            lines.append(f"{server}={session_str}")
+
+    block_lines.extend(["", SSH_BLOCK_END])
+    managed_block = "\n".join(block_lines) + "\n"
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text("\n".join(lines) + "\n")
+    existing = output_path.read_text(
+        encoding="utf-8") if output_path.exists() else ""
+
+    pattern = re.compile(
+        rf"{re.escape(SSH_BLOCK_START)}.*?{re.escape(SSH_BLOCK_END)}\n?",
+        re.DOTALL,
+    )
+
+    if pattern.search(existing):
+        updated = pattern.sub(lambda _: managed_block, existing)
+    else:
+        prefix = existing.rstrip("\n")
+        updated = f"{prefix}\n\n{managed_block}" if prefix else managed_block
+
+    output_path.write_text(updated, encoding="utf-8")
     console.print(
-        f"  [green]✓ MobaXterm sessions written to:[/green] {output_path}")
+        f"  [green]✓ SSH config updated for Tabby:[/green] {output_path}"
+    )
+
+
+def remove_ssh_config(output_path=None):
+    """Removes the managed Splunk lab block from the OpenSSH config file."""
+    output_path = output_path or SETTINGS["ssh_config_file"]
+    if not output_path.exists():
+        return
+
+    existing = output_path.read_text(encoding="utf-8")
+    pattern = re.compile(
+        rf"\n*{re.escape(SSH_BLOCK_START)}.*?{re.escape(SSH_BLOCK_END)}\n?",
+        re.DOTALL,
+    )
+
+    if not pattern.search(existing):
+        return
+
+    updated = pattern.sub("\n", existing).strip()
+    output_path.write_text(
+        (updated + "\n") if updated else "", encoding="utf-8")
+    console.print(
+        f"  [green]✓ Removed Splunk lab hosts from SSH config:[/green] {output_path}"
+    )

@@ -7,7 +7,7 @@ from rich.table import Table
 
 from config import LAB_LABEL, STATE_FILE, read_config_file
 from gcloud import fetch_external_ips, run_gcloud_command, run_parallel, wait_for_status
-from generators import generate_ansible_inventory, generate_mobaxterm_sessions
+from generators import generate_ansible_inventory, generate_ssh_config, remove_ssh_config
 from ui import console, print_step
 
 
@@ -73,6 +73,7 @@ def destroy_existing_lab(extra_config_data=None, step_offset=0, total_steps=2):
         )
         if STATE_FILE.exists():
             STATE_FILE.unlink()
+        remove_ssh_config()
         return
 
     if vms:
@@ -127,6 +128,8 @@ def destroy_existing_lab(extra_config_data=None, step_offset=0, total_steps=2):
     if STATE_FILE.exists():
         STATE_FILE.unlink()
 
+    remove_ssh_config()
+
     console.print(
         "\n[bold green]✓ Cleanup complete.[/bold green] Previous lab resources removed."
     )
@@ -141,8 +144,9 @@ def deploy_lab(config_path):
         f"  [green]✓ Loaded {len(data)} node(s):[/green] {', '.join(data.keys())}"
     )
 
-    destroy_existing_lab(extra_config_data=data,
-                         step_offset=1, total_steps=total_steps)
+    destroy_existing_lab(
+        extra_config_data=data, step_offset=1, total_steps=total_steps
+    )
 
     state_payload = {
         "config": str(config_path),
@@ -186,11 +190,10 @@ def deploy_lab(config_path):
     wait_for_status("vm", vm_status_cmd, expected_vms, mode="create")
 
     print_step(6, total_steps,
-               "Generating Ansible Inventory & MobaXterm Sessions")
+               "Generating Ansible Inventory & SSH Config (Tabby)")
     ip_map = fetch_external_ips(expected_vms)
     generate_ansible_inventory(data, ip_map)
-    generate_mobaxterm_sessions(
-        data, ip_map, topology_name=Path(config_path).stem)
+    generate_ssh_config(data, ip_map, topology_name=Path(config_path).stem)
 
     console.print()
     console.print(
@@ -206,7 +209,8 @@ def show_status():
     vms, ips = discover_existing_lab()
     if not vms and not ips:
         console.print(
-            "\n[yellow]No active Splunk lab resources found.[/yellow]\n")
+            "\n[yellow]No active Splunk lab resources found.[/yellow]\n"
+        )
         return
 
     if vms:
@@ -229,16 +233,20 @@ def show_status():
 
         for item in vm_list:
             nics = item.get("networkInterfaces") or []
-            access_configs = (nics[0].get(
-                "accessConfigs") or []) if nics else []
+            access_configs = (
+                nics[0].get("accessConfigs") or []
+            ) if nics else []
             nat_ip = (
-                access_configs[0].get(
-                    "natIP", "N/A") if access_configs else "N/A"
+                access_configs[0].get("natIP", "N/A")
+                if access_configs
+                else "N/A"
             )
             status = item["status"].lower()
             status_style = "green" if status == "running" else "yellow"
             table.add_row(
-                item["name"], f"[{status_style}]{status}[/{status_style}]", nat_ip
+                item["name"],
+                f"[{status_style}]{status}[/{status_style}]",
+                nat_ip,
             )
 
         console.print()

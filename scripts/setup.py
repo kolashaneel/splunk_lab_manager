@@ -39,10 +39,8 @@ DEFAULTS = {
         "ansible_ssh_user": "ansible_user",
         "ansible_ssh_key": "~/.ssh/gcp_ansible_key",
     },
-    "mobxterm_settings": {
-        "mobxterm_session_file_path": "/mnt/c/mobxterm_sessions",
-    },
     "ssh_settings": {
+        "ssh_config_path": "/mnt/c/Users/shaneel/.ssh/config",
         "ssh_user": "ssck",
         "ssh_key": r"C:\Users\shaneel\.ssh\gcp_shaneelsaichandrakolaobs1",
     },
@@ -140,7 +138,6 @@ def check_prerequisites():
     console.print()
     console.print(table)
 
-    # Show relevant setup guides if either tool is missing
     guide_lines = []
     if gcp_missing:
         guide_lines.append("[bold yellow]GCP CLI Setup Guides:[/bold yellow]")
@@ -218,22 +215,18 @@ def setup_settings():
             ).strip(),
         }
 
-        console.print("\n[bold green][mobxterm_settings][/bold green]")
-        new_config["mobxterm_settings"] = {
-            "mobxterm_session_file_path": Prompt.ask(
-                "  MobaXterm sessions folder path",
-                default=defaults["mobxterm_settings"]["mobxterm_session_file_path"],
-            ).strip(),
-        }
-
         console.print("\n[bold green][ssh_settings][/bold green]")
         new_config["ssh_settings"] = {
+            "ssh_config_path": Prompt.ask(
+                "  SSH config file path (e.g. /mnt/c/Users/<user>/.ssh/config)",
+                default=defaults["ssh_settings"]["ssh_config_path"],
+            ).strip(),
             "ssh_user": Prompt.ask(
-                "  SSH user (MobaXterm)",
+                "  SSH user (Tabby / OpenSSH)",
                 default=defaults["ssh_settings"]["ssh_user"],
             ).strip(),
             "ssh_key": Prompt.ask(
-                "  SSH private key path (Windows path for MobaXterm)",
+                "  SSH private key path (Windows path for Tabby)",
                 default=defaults["ssh_settings"]["ssh_key"],
             ).strip(),
         }
@@ -241,7 +234,6 @@ def setup_settings():
         console.print("\n[yellow]Setup cancelled.[/yellow]")
         sys.exit(0)
 
-    # Preview table before writing
     table = Table(title="Settings Preview", border_style="cyan", show_lines=True)
     table.add_column("Section", style="bold cyan")
     table.add_column("Key", style="bold white")
