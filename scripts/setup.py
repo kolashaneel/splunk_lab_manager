@@ -29,16 +29,7 @@ GCP_SETUP_GUIDES = [
     ),
 ]
 
-ANSIBLE_SETUP_GUIDE = (
-    "How to Setup Ansible",
-    "https://docs.learnsplunkeasy.workers.dev/Lab%20Environment%20Setup/4.%20Ansible%20Setup/How%20to%20Setup%20Ansible/",
-)
-
 DEFAULTS = {
-    "ansible_settings": {
-        "ansible_ssh_user": "ansible_user",
-        "ansible_ssh_key": "~/.ssh/gcp_ansible_key",
-    },
     "ssh_settings": {
         "ssh_config_path": "/mnt/c/Users/shaneel/.ssh/config",
         "ssh_user": "ssck",
@@ -58,7 +49,7 @@ def run_check(cmd):
 
 
 def check_prerequisites():
-    """Checks for gcloud CLI, GCP auth/project, and Ansible."""
+    """Checks for gcloud CLI and GCP auth/project."""
     table = Table(
         title="Environment Prerequisites",
         border_style="cyan",
@@ -71,9 +62,7 @@ def check_prerequisites():
 
     has_issues = False
     gcp_missing = False
-    ansible_missing = False
 
-    # 1. Google Cloud CLI
     if shutil.which("gcloud"):
         ok, version = run_check(["gcloud", "--version"])
         table.add_row(
@@ -82,12 +71,13 @@ def check_prerequisites():
             version or "Found in PATH",
         )
 
-        # Active GCP Account
         _, account = run_check(
-            ["gcloud", "auth", "list", "--filter=status:ACTIVE", "--format=value(account)"]
+            ["gcloud", "auth", "list", "--filter=status:ACTIVE",
+                "--format=value(account)"]
         )
         if account:
-            table.add_row("GCP Auth", "[bold green]✓ Active[/bold green]", account)
+            table.add_row(
+                "GCP Auth", "[bold green]✓ Active[/bold green]", account)
         else:
             has_issues = True
             table.add_row(
@@ -96,10 +86,10 @@ def check_prerequisites():
                 "Run: gcloud auth login",
             )
 
-        # Active GCP Project
         _, project = run_check(["gcloud", "config", "get-value", "project"])
         if project and project != "(unset)":
-            table.add_row("GCP Project", "[bold green]✓ Set[/bold green]", project)
+            table.add_row(
+                "GCP Project", "[bold green]✓ Set[/bold green]", project)
         else:
             has_issues = True
             table.add_row(
@@ -118,40 +108,15 @@ def check_prerequisites():
         table.add_row("GCP Auth", "[dim]— Skipped[/dim]", "")
         table.add_row("GCP Project", "[dim]— Skipped[/dim]", "")
 
-    # 2. Ansible
-    if shutil.which("ansible"):
-        ok, version = run_check(["ansible", "--version"])
-        table.add_row(
-            "Ansible",
-            "[bold green]✓ Installed[/bold green]" if ok else "[bold red]✗ Error[/bold red]",
-            version or "Found in PATH",
-        )
-    else:
-        has_issues = True
-        ansible_missing = True
-        table.add_row(
-            "Ansible",
-            "[bold red]✗ Missing[/bold red]",
-            "See Ansible setup guide below",
-        )
-
     console.print()
     console.print(table)
 
-    guide_lines = []
     if gcp_missing:
-        guide_lines.append("[bold yellow]GCP CLI Setup Guides:[/bold yellow]")
+        guide_lines = ["[bold yellow]GCP CLI Setup Guides:[/bold yellow]"]
         for title, url in GCP_SETUP_GUIDES:
-            guide_lines.append(f"  • [bold]{title}:[/bold] [cyan underline]{url}[/cyan underline]")
-
-    if ansible_missing:
-        if guide_lines:
-            guide_lines.append("")
-        title, url = ANSIBLE_SETUP_GUIDE
-        guide_lines.append("[bold yellow]Ansible Setup Guide:[/bold yellow]")
-        guide_lines.append(f"  • [bold]{title}:[/bold] [cyan underline]{url}[/cyan underline]")
-
-    if guide_lines:
+            guide_lines.append(
+                f"  • [bold]{title}:[/bold] [cyan underline]{url}[/cyan underline]"
+            )
         console.print()
         console.print(
             Panel(
@@ -203,18 +168,6 @@ def setup_settings():
     new_config = configparser.ConfigParser(interpolation=None)
 
     try:
-        console.print("\n[bold green][ansible_settings][/bold green]")
-        new_config["ansible_settings"] = {
-            "ansible_ssh_user": Prompt.ask(
-                "  Ansible SSH user",
-                default=defaults["ansible_settings"]["ansible_ssh_user"],
-            ).strip(),
-            "ansible_ssh_key": Prompt.ask(
-                "  Ansible SSH private key path",
-                default=defaults["ansible_settings"]["ansible_ssh_key"],
-            ).strip(),
-        }
-
         console.print("\n[bold green][ssh_settings][/bold green]")
         new_config["ssh_settings"] = {
             "ssh_config_path": Prompt.ask(
@@ -234,7 +187,8 @@ def setup_settings():
         console.print("\n[yellow]Setup cancelled.[/yellow]")
         sys.exit(0)
 
-    table = Table(title="Settings Preview", border_style="cyan", show_lines=True)
+    table = Table(title="Settings Preview",
+                  border_style="cyan", show_lines=True)
     table.add_column("Section", style="bold cyan")
     table.add_column("Key", style="bold white")
     table.add_column("Value", style="green")
@@ -254,7 +208,8 @@ def setup_settings():
     with SETTINGS_FILE.open("w", encoding="utf-8") as f:
         new_config.write(f)
 
-    console.print(f"\n[bold green]✓ Settings saved to {SETTINGS_FILE}[/bold green]")
+    console.print(
+        f"\n[bold green]✓ Settings saved to {SETTINGS_FILE}[/bold green]")
 
 
 if __name__ == "__main__":

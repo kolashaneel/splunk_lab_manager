@@ -43,7 +43,7 @@ def print_banner():
 
     info_table.add_row("Author :", "Shaneel Sai Chandra Kola")
     info_table.add_row("Platform :", "Google Cloud Engine")
-    info_table.add_row("Tools :", "Ansible · Tabby (SSH Config)")
+    info_table.add_row("Tools :", "Startup Script · Tabby (SSH Config)")
     info_table.add_row("Host OS :", platform.system())
     info_table.add_row(
         "Status :", "[bold green]● Ready to Deploy[/bold green]")

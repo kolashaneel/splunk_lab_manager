@@ -2,57 +2,11 @@ from collections import defaultdict
 import os
 import re
 
-from config import INVENTORY_FILE, SETTINGS
+from config import SETTINGS
 from ui import console
 
 SSH_BLOCK_START = "# >>> SPLUNK_LAB_MANAGER START >>>"
 SSH_BLOCK_END = "# <<< SPLUNK_LAB_MANAGER END <<<"
-
-MANAGEMENT_ROLES = {
-    "cluster_manager",
-    "deployer",
-    "deployment_server",
-    "license_manager",
-    "monitoring_console",
-}
-
-
-def generate_ansible_inventory(data, ip_map, output_path=INVENTORY_FILE):
-    """Writes an Ansible inventory.ini file."""
-    groups = defaultdict(list)
-    for server, details in data.items():
-        raw_group = (
-            details.get("group") or details.get("role") or "splunk_lab"
-        ).strip()
-        roles = {r.strip() for r in raw_group.split(",") if r.strip()}
-
-        if roles & MANAGEMENT_ROLES:
-            group_name = "managernode"
-        else:
-            group_name = raw_group
-
-        ext_ip = ip_map.get(server, "")
-        groups[group_name].append(f"{server} ansible_host={ext_ip}")
-
-    lines = []
-    for group_name, hosts in groups.items():
-        lines.append(f"[{group_name}]")
-        lines.extend(hosts)
-        lines.append("")
-
-    lines.extend(
-        [
-            "[all:vars]",
-            f"ansible_user={SETTINGS['ansible_ssh_user']}",
-            f"ansible_ssh_private_key_file={SETTINGS['ansible_ssh_key']}",
-            "ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'",
-        ]
-    )
-
-    output_path.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
-    console.print(
-        f"  [green]✓ Ansible inventory written to:[/green] {output_path}"
-    )
 
 
 def generate_ssh_config(data, ip_map, topology_name, output_path=None):
@@ -133,8 +87,7 @@ def generate_ssh_config(data, ip_map, topology_name, output_path=None):
 
     output_path.write_text(updated, encoding="utf-8")
     console.print(
-        f"  [green]✓ SSH config updated for Tabby:[/green] {output_path}"
-    )
+        f"  [green]✓ SSH config updated for Tabby:[/green] {output_path}")
 
 
 def remove_ssh_config(output_path=None):

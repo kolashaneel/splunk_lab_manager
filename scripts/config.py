@@ -1,12 +1,20 @@
 import configparser
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+MODULE_DIR = Path(__file__).resolve().parent
+BASE_DIR = MODULE_DIR.parent
 TOPOLOGIES_DIR = BASE_DIR / "topologies"
 STATE_FILE = BASE_DIR / ".active_lab.json"
-INVENTORY_FILE = BASE_DIR / "inventory.ini"
 SETTINGS_FILE = BASE_DIR / "settings.conf"
 LAB_LABEL = "managed-by=splunk-lab"
+
+STARTUP_SCRIPT_FILE = (
+    MODULE_DIR / "startupscript.sh"
+    if (MODULE_DIR / "startupscript.sh").exists()
+    else BASE_DIR / "startupscript.sh"
+)
+
+UF_ROLES = {"splunk_uf", "universal_forwarder", "uf"}
 
 REQUIRED_CONFIG_KEYS = {
     "zone",
@@ -19,6 +27,16 @@ REQUIRED_CONFIG_KEYS = {
 }
 
 
+def is_uf_node(server_name, details):
+    """Returns True if the node is a Universal Forwarder rather than Splunk Enterprise."""
+    if details.get("server_type", "").strip().lower() == "splunk_universal_forwarder":
+        return True
+    raw_group = (details.get("group") or details.get(
+        "role") or "").strip().lower()
+    roles = {r.strip() for r in raw_group.split(",") if r.strip()}
+    return bool(roles & UF_ROLES) or server_name.lower().startswith("splunk-uf")
+
+
 def load_settings(file_path=SETTINGS_FILE):
     cp = configparser.ConfigParser(interpolation=None)
     if not cp.read(file_path):
@@ -29,8 +47,6 @@ def load_settings(file_path=SETTINGS_FILE):
             cp.get("ssh_settings", "ssh_config_path").strip()
         ).expanduser()
         return {
-            "ansible_ssh_user": cp.get("ansible_settings", "ansible_ssh_user").strip(),
-            "ansible_ssh_key": cp.get("ansible_settings", "ansible_ssh_key").strip(),
             "ssh_config_file": ssh_config_path,
             "ssh_user": cp.get("ssh_settings", "ssh_user").strip(),
             "ssh_key": cp.get("ssh_settings", "ssh_key").strip(),
