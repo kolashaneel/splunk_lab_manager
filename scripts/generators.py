@@ -8,13 +8,29 @@ from ui import console
 SSH_BLOCK_START = "# >>> SPLUNK_LAB_MANAGER START >>>"
 SSH_BLOCK_END = "# <<< SPLUNK_LAB_MANAGER END <<<"
 
+MANAGEMENT_ROLES = {
+    "cluster_manager",
+    "deployer",
+    "deployment_server",
+    "license_manager",
+    "monitoring_console",
+}
+
 
 def generate_ansible_inventory(data, ip_map, output_path=INVENTORY_FILE):
     """Writes an Ansible inventory.ini file."""
     groups = defaultdict(list)
     for server, details in data.items():
-        group_name = details.get("group") or details.get(
-            "role") or "splunk_lab"
+        raw_group = (
+            details.get("group") or details.get("role") or "splunk_lab"
+        ).strip()
+        roles = {r.strip() for r in raw_group.split(",") if r.strip()}
+
+        if roles & MANAGEMENT_ROLES:
+            group_name = "managernode"
+        else:
+            group_name = raw_group
+
         ext_ip = ip_map.get(server, "")
         groups[group_name].append(f"{server} ansible_host={ext_ip}")
 
@@ -29,6 +45,7 @@ def generate_ansible_inventory(data, ip_map, output_path=INVENTORY_FILE):
             "[all:vars]",
             f"ansible_user={SETTINGS['ansible_ssh_user']}",
             f"ansible_ssh_private_key_file={SETTINGS['ansible_ssh_key']}",
+            "ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'",
         ]
     )
 
