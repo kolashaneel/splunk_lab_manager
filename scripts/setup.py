@@ -2,7 +2,17 @@ import configparser
 from pathlib import Path
 import shutil
 import subprocess
+
+import os
 import sys
+
+# Resolve the absolute path to the local 'lib' folder
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIB_DIR = os.path.join(BASE_DIR, "lib")
+
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
 
 from rich.console import Console
 from rich.panel import Panel

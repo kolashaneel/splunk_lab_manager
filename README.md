@@ -70,14 +70,12 @@ Set up GCP in this order:
 * `curl`
 * GCP permissions for Compute Engine instances, regional addresses, zones, networking, and guest attributes
 * Local SSH key and OpenSSH config access for generated Tabby/SSH entries
-* Python `rich` package
 
 ### Install
 
 ```bash
 git clone https://github.com/kolashaneel/splunk_lab_manager.git
 cd splunk_lab_manager
-python3 -m pip install rich
 ```
 
 ## Firewall Ports (Manual GCP Console Setup)
