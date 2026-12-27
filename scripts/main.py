@@ -136,15 +136,18 @@ def interactive_menu():
             )
             table.add_column("#", style="bold cyan", width=4)
             table.add_column("Topology", style="cyan")
+            table.add_column("No. of Nodes", style="cyan")
             table.add_column("Nodes", style="white")
 
             for idx, conf_path in enumerate(topologies, start=1):
                 try:
                     nodes = list(read_config_file(conf_path).keys())
-                    preview = f"{len(nodes)} ({', '.join(nodes)})"
+                    no_of_nodes = f"{len(nodes)}"
+                    preview = f"({', '.join(nodes)})"
                 except Exception as err:
                     preview = f"[red]{err}[/red]"
-                table.add_row(str(idx), conf_path.name, preview)
+                topology_name = (conf_path.stem.replace("_", " "))[2::]
+                table.add_row(str(idx), topology_name,no_of_nodes,preview)
 
             console.print(table)
 

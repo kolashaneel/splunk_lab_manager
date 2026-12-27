@@ -503,7 +503,7 @@ def get_active_lab_label():
         return "[yellow]None[/yellow]"
     try:
         saved = json.loads(STATE_FILE.read_text())
-        config_name = Path(saved.get("config", "unknown")).name
+        config_name = ((Path(saved.get("config", "unknown")).name).replace("_", " ")).replace(".conf","")[2::]
         vm_count = len(saved.get("vms", {}))
         return f"[bold green]{config_name}[/bold green] ({vm_count} node(s))"
     except Exception:
