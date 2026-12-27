@@ -6,7 +6,7 @@ Built with a `rich`-powered terminal UI, **Splunk GCP Lab Manager** reserves reg
 
 ## Video Demo
 
-[![Splunk GCP Lab Manager video demo](https://img.youtube.com/vi/pmmorW2PZ0s/hqdefault.jpg)](https://www.youtube.com/watch?v=pmmorW2PZ0s&t=5s)
+[![Splunk GCP Lab Manager video demo](https://img.youtube.com/vi/pmmorW2PZ0s/hqdefault.jpg)](https://www.youtube.com/watch?v=pmmorW2PZ0s&t)
 
 Select the thumbnail to watch the demo on YouTube.
 
