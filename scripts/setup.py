@@ -191,8 +191,13 @@ def setup_settings():
         def to_windows_path(path):
             """Convert a WSL /mnt/<drive>/ path to a Windows path for prompting."""
             path = path.strip()
-            if path.startswith("/mnt/") and len(path) > 6 and path[5] == '/':
-                return f"{path[5].upper()}:\\" + path[6:].replace("/", "\\")
+            if (
+                path.startswith("/mnt/")
+                and len(path) > 7
+                and path[5].isalpha()
+                and path[6] == '/'
+            ):
+                return f"{path[5].upper()}:\\" + path[7:].replace("/", "\\")
             return path
 
         ssh_config_default = to_windows_path(
@@ -201,10 +206,10 @@ def setup_settings():
         ssh_config_path = Prompt.ask(
             "  SSH config file path (Windows path, e.g. C:\\Users\\<user>\\.ssh\\config)",
             default=ssh_config_default,
-        ).strip()
+        ).strip().replace('"', '').replace("'", '')
 
         new_config["ssh_settings"] = {
-            "ssh_config_path": to_wsl_path(ssh_config_path).replace('"', '').replace("'", ''),
+            "ssh_config_path": to_wsl_path(ssh_config_path),
             "ssh_user": Prompt.ask(
                 "  SSH user (Tabby / OpenSSH)",
                 default=defaults["ssh_settings"]["ssh_user"],
