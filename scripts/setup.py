@@ -13,7 +13,6 @@ LIB_DIR = os.path.join(BASE_DIR, "lib")
 if LIB_DIR not in sys.path:
     sys.path.insert(0, LIB_DIR)
 
-
 from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
@@ -41,9 +40,9 @@ GCP_SETUP_GUIDES = [
 
 DEFAULTS = {
     "ssh_settings": {
-        "ssh_config_path": "/mnt/c/Users/shaneel/.ssh/config",
-        "ssh_user": "ssck",
-        "ssh_key": r"C:\Users\shaneel\.ssh\gcp_shaneelsaichandrakolaobs1",
+        "ssh_config_path": r"C:\Users\<user>\.ssh\config",
+        "ssh_user": "gcp_user",
+        "ssh_key": r"C:\Users\<user>\.ssh\<private_key>",
     },
 }
 
@@ -179,11 +178,33 @@ def setup_settings():
 
     try:
         console.print("\n[bold green][ssh_settings][/bold green]")
+
+        def to_wsl_path(path):
+            """Convert a Windows drive path to its WSL /mnt/<drive> form."""
+            path = path.strip()
+            if len(path) >= 3 and path[1] == ':' and path[2] in "\\/":
+                drive = path[0].lower()
+                remainder = path[3:].replace("\\", "/")
+                return f"/mnt/{drive}/{remainder}"
+            return path
+
+        def to_windows_path(path):
+            """Convert a WSL /mnt/<drive>/ path to a Windows path for prompting."""
+            path = path.strip()
+            if path.startswith("/mnt/") and len(path) > 6 and path[5] == '/':
+                return f"{path[5].upper()}:\\" + path[6:].replace("/", "\\")
+            return path
+
+        ssh_config_default = to_windows_path(
+            defaults["ssh_settings"]["ssh_config_path"]
+        )
+        ssh_config_path = Prompt.ask(
+            "  SSH config file path (Windows path, e.g. C:\\Users\\<user>\\.ssh\\config)",
+            default=ssh_config_default,
+        ).strip()
+
         new_config["ssh_settings"] = {
-            "ssh_config_path": Prompt.ask(
-                "  SSH config file path (e.g. /mnt/c/Users/<user>/.ssh/config)",
-                default=defaults["ssh_settings"]["ssh_config_path"],
-            ).strip(),
+            "ssh_config_path": to_wsl_path(ssh_config_path).replace('"', '').replace("'", ''),
             "ssh_user": Prompt.ask(
                 "  SSH user (Tabby / OpenSSH)",
                 default=defaults["ssh_settings"]["ssh_user"],
@@ -191,7 +212,7 @@ def setup_settings():
             "ssh_key": Prompt.ask(
                 "  SSH private key path (Windows path for Tabby)",
                 default=defaults["ssh_settings"]["ssh_key"],
-            ).strip(),
+            ).strip().replace('"', '').replace("'", ''),
         }
     except (KeyboardInterrupt, EOFError):
         console.print("\n[yellow]Setup cancelled.[/yellow]")
